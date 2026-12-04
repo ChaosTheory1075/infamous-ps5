@@ -4139,9 +4139,16 @@ int main(int argc, char** argv)
             }
             else if ((p & B_CROSS) && s_inst.state != 1) {
                 inst_src_t* o_[8]; char need_[300];
+                /* 1.1.1: look again first. The scan ran when the launcher started, so a disc (or USB drive) put in
+                 * after that was "Missing" until TRIANGLE or a restart. */
+                if (s_updl.state != 1 && !inst_plan(S.game, o_, need_, sizeof need_)) inst_scan(APP);
                 if (!inst_plan(S.game, o_, need_, sizeof need_)) {
                     if (S.game == INST_IF2 && (s_updl.state == 1 || updl_go(S.game) == 0)) {   /* only its updates missing: downloading them */
                         if (s_inst.state == 3 && s_inst.game == S.game) s_inst.state = 0;
+                    } else if (S.game != INST_FOB && inst_start_remote(APP, S.game) == 0) {
+                        /* nothing seen from the app: the payload (root) looks itself, it can read the drive; it reports
+                         * "Missing ..." through status.txt when there really is nothing */
+                        logf_("install %s: nothing seen from the app (%s), asked the installer payload to look (port 9021)\n", kDir[S.game], need_);
                     } else {
                         memset(&s_inst, 0, sizeof s_inst); s_inst.game = S.game; s_inst.state = 3;
                         snprintf(s_inst.err, sizeof s_inst.err, "Missing %s", need_);
